@@ -235,27 +235,40 @@
 
 <script>
   let BACKEND_URL = null;
+  const HOSTED_URL = 'https://skoros.onrender.com';
+
+  function isMobile() {
+    return /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent);
+  }
 
   async function detectBackend() {
+    // 1. Try local engine first (desktop users with exe)
     try {
       const res = await fetch('http://localhost:8000/health', {
         signal: AbortSignal.timeout(2000)
       });
-      if (res.ok) {
-        BACKEND_URL = 'http://localhost:8000';
-        return true;
-      }
+      if (res.ok) { BACKEND_URL = 'http://localhost:8000'; return 'local'; }
     } catch (e) {}
-    BACKEND_URL = null;
-    return false;
+
+    // 2. Fall back to hosted (mobile + desktop without exe)
+    try {
+      const res = await fetch(HOSTED_URL + '/health', {
+        signal: AbortSignal.timeout(6000)
+      });
+      if (res.ok) { BACKEND_URL = HOSTED_URL; return 'remote'; }
+    } catch (e) {}
+
+    return 'none';
   }
 
   async function initBackend() {
-    const ok = await detectBackend();
-    if (!ok) {
-      document.getElementById('install-banner').classList.add('visible');
+    const result = await detectBackend();
+    if (result === 'none') {
+      if (!isMobile()) {
+        document.getElementById('install-banner').classList.add('visible');
+      }
       document.getElementById('fetch-btn').disabled = true;
-      document.getElementById('fetch-btn').textContent = 'Engine not running';
+      document.getElementById('fetch-btn').textContent = 'Service unavailable';
     }
   }
 
