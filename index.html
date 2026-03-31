@@ -77,6 +77,13 @@
     .footer-logo { font-size: 18px; font-weight: 800; letter-spacing: -1px; }
     .footer-copy { font-size: 13px; color: var(--text3); }
     @media (max-width: 640px) { .hero h1 { font-size: 44px; letter-spacing: -2px; } nav { padding: 12px 16px; } .nav-links { display: none; } .dl-row { flex-direction: column; } }
+    #install-banner { display:none; background: var(--surface); border: 1px solid rgba(124,58,237,.4); border-radius: 14px; max-width: 640px; margin: 0 auto 24px; padding: 20px 24px; text-align: center; }
+    #install-banner.visible { display: block; }
+    .install-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .install-desc { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.6; }
+    .install-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .install-btn { padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--primary); color: var(--primary-light); background: rgba(124,58,237,.1); cursor: pointer; }
+    .install-btn:hover { background: rgba(124,58,237,.2); }
   </style>
 </head>
 <body>
@@ -100,6 +107,19 @@
   <span class="badge" style="color:#FF0000;border-color:#FF000040;background:#FF000012">&#9654; YouTube</span>
   <span class="badge" style="color:#1877F2;border-color:#1877F240;background:#1877F212">f Facebook</span>
   <span class="badge" style="color:#1DA1F2;border-color:#1DA1F240;background:#1DA1F212">&#10005; Twitter/X</span>
+</div>
+
+<div id="install-banner">
+  <div class="install-title">Skoros engine not detected</div>
+  <div class="install-desc">
+    To use Skoros you need to run the local engine on your device.<br>
+    Download it, run it once &mdash; it will start automatically from then on.
+  </div>
+  <div class="install-btns">
+    <a class="install-btn" id="dl-linux" href="https://github.com/Knight-coder-19/skoros-backend/releases/latest/download/skoros-linux">Download for Linux</a>
+    <a class="install-btn" id="dl-mac" href="https://github.com/Knight-coder-19/skoros-backend/releases/latest/download/skoros-mac">Download for Mac</a>
+    <a class="install-btn" id="dl-win" href="https://github.com/Knight-coder-19/skoros-backend/releases/latest/download/skoros.exe">Download for Windows</a>
+  </div>
 </div>
 
 <div class="downloader" id="downloader">
@@ -214,9 +234,32 @@
 
 
 <script>
-  const BACKEND_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:8000'
-    : 'https://skoros.onrender.com';
+  let BACKEND_URL = null;
+
+  async function detectBackend() {
+    try {
+      const res = await fetch('http://localhost:8000/health', {
+        signal: AbortSignal.timeout(2000)
+      });
+      if (res.ok) {
+        BACKEND_URL = 'http://localhost:8000';
+        return true;
+      }
+    } catch (e) {}
+    BACKEND_URL = null;
+    return false;
+  }
+
+  async function initBackend() {
+    const ok = await detectBackend();
+    if (!ok) {
+      document.getElementById('install-banner').classList.add('visible');
+      document.getElementById('fetch-btn').disabled = true;
+      document.getElementById('fetch-btn').textContent = 'Engine not running';
+    }
+  }
+
+  initBackend();
 
   let mediaInfo = null;
   let quality = 'best';
