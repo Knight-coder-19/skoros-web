@@ -1,0 +1,28 @@
+# YouTube Mobile Problem
+
+## What works
+- Desktop users run the backend locally (home IP) → YouTube works fine
+- Mobile users hit Render's cloud servers → YouTube blocked
+
+## Root cause
+YouTube blocks all known datacenter/cloud IP ranges (AWS, Render, etc).
+This is YouTube's anti-bot/anti-scraping policy, not a code issue.
+The yt-dlp code is correct. The IP is the problem.
+
+## What was tried
+1. Cookies from browser → YouTube rotates them the moment the browser is used again. Invalid within minutes.
+2. OAuth2 login → Removed by yt-dlp. No longer supported by YouTube.
+3. Invidious instances (public YouTube frontends) → Most are down or returning 418/timeout in 2026.
+4. Piped API (alternative YouTube frontend) → Requires paid auth (JWT) now.
+5. cobalt.tools API → Requires JWT auth now.
+6. Changing yt-dlp player_client (ios, android, mweb, tv_embedded) → Helps with some videos but not cloud IP blocking.
+
+## What would actually fix it
+1. Residential proxy service (~$5/month) — routes requests through home IPs
+2. Run the backend on a home machine + expose via Cloudflare Tunnel (free) — but requires user's machine to always be on
+3. Wait for a new yt-dlp bypass to emerge — the community finds new methods periodically
+
+## Current state
+- Mobile YouTube → shows clear error: "YouTube downloads are only supported on desktop. Install the Skoros engine on your computer."
+- Desktop YouTube → works perfectly via local backend
+- All other platforms (TikTok, Instagram, Twitter, Facebook) → work on both mobile and desktop
